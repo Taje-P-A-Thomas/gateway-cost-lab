@@ -1,12 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { PageHead, Card, Kpi, Chart, Empty } from '@pillar/core/ui';
-import { F } from '@pillar/core/fmt';
+import { F, noSept } from '@pillar/core/fmt';
 import { calc, addBizDays, COLORS, rateFor } from '@/lib/model';
 
 
 const iso = (d) => d.toISOString().slice(0, 10);
-const fmtDay = (d) => d.toLocaleDateString('en-JM', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDay = (d) => noSept(d.toLocaleDateString('en-JM', { weekday: 'short', day: 'numeric', month: 'short' }));
 export default function Settlement({ data }) {
   const [sid, setSid] = useState(data.scenarios[0]?.id);
   const [start, setStart] = useState(iso(new Date()));
@@ -41,7 +41,7 @@ export default function Settlement({ data }) {
     </Card>
     <Card title="Payout schedule" style={{ marginTop: 16 }}>
       <div className="tbl-wrap"><table><thead><tr><th>Gateway</th><th>Delay</th><th>Sale on {fmtDay(s0)} lands</th><th>Cash in first 14 days</th><th>Monthly cost of waiting</th></tr></thead>
-        <tbody>{fit.map(({ g, r }, k) => <tr key={g.id}><td><b>{g.name}</b></td><td>{g.settle_days ? `${g.settle_days} business days` : 'Same day'}</td><td>{fmtDay(first[k])}</td><td className="mono">{F.m(landing[k].reduce((a, b) => a + b, 0), S)}</td><td className="mono">{F.m(r.float * sc.volume, S)}</td></tr>)}</tbody></table></div>
+        <tbody>{fit.map(({ g, r }, k) => <tr key={g.id}><td><b>{g.name}</b></td><td>{g.settle_days ? `${g.settle_days} business day${g.settle_days === 1 ? '' : 's'}` : 'Same day'}</td><td>{fmtDay(first[k])}</td><td className="mono">{F.m(landing[k].reduce((a, b) => a + b, 0), S)}</td><td className="mono">{F.m(r.float * sc.volume, S)}</td></tr>)}</tbody></table></div>
       <p className="note">Business days skip weekends only; public holidays aren't counted in this concept.</p>
     </Card>
   </>);

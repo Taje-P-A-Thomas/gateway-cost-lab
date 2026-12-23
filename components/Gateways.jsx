@@ -35,7 +35,7 @@ export default function Gateways({ data }) {
           <td><input type="checkbox" style={{ width: 'auto' }} checked={g.active} onChange={() => toggle(g)} aria-label={`Include ${g.name}`} /></td>
           <td><b>{g.name}</b><div className="note">{g.kind}</div></td>
           <td>{g.pct}%</td><td>{F.m(g.fixed_usd, 'USD', 2)}</td><td>{g.fx_spread}%</td><td>{g.monthly_usd ? F.m(g.monthly_usd, 'USD') : '—'}</td>
-          <td>{g.settle_days ? `${g.settle_days} business days` : 'Same day'}</td><td>{g.accepts}</td><td>{g.settles === 'Both' ? 'Your choice' : g.settles}</td>
+          <td>{g.settle_days ? `${g.settle_days} business day${g.settle_days === 1 ? '' : 's'}` : 'Same day'}</td><td>{g.accepts}</td><td>{g.settles === 'Both' ? 'Your choice' : g.settles}</td>
           <td style={{ whiteSpace: 'nowrap' }}><button className="btn sm ghost" onClick={() => { setErr(''); setEdit({ ...g }); }}>Edit</button> <button className="btn sm ghost" onClick={() => setDel(g)}>Delete</button></td>
         </tr>)}</tbody></table></div> : <Empty title="No gateways yet">Add the gateways you use or are thinking about.</Empty>}
       <p className="note">The five starting gateways are fictional examples for this concept, not real providers.</p>

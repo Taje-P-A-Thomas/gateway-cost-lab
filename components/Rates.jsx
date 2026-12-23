@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageHead, Card, Kpi, Seg, Chart, Empty, Modal } from '@pillar/core/ui';
-import { F, api, toCSV, download } from '@pillar/core/fmt';
+import { F, api, toCSV, download, signed } from '@pillar/core/fmt';
 
 const today = () => new Date().toISOString().slice(0, 10);
 export default function Rates({ data }) {
@@ -40,8 +40,8 @@ export default function Rates({ data }) {
     </PageHead>
     <div className="grid g4">
       <Kpi label="Latest" value={last ? `J$${last.usd_jmd.toFixed(2)}` : '—'} note={last ? F.d(last.day) : 'No rates yet'} />
-      <Kpi label={`Change over ${span === 'all' ? 'all time' : span + ' entries'}`} value={F.p(chg, 2)} note={chg > 0 ? 'JMD weaker' : chg < 0 ? 'JMD stronger' : 'Flat'} tone={chg > 0 ? 'warn' : 'ok'} />
-      <Kpi label="Average" value={`J$${avg.toFixed(2)}`} note={`${vals.length} entries`} />
+      <Kpi label={`Change over ${span === 'all' ? 'all ' : 'last '}${shown.length} entr${shown.length === 1 ? 'y' : 'ies'}`} value={F.p(chg, 2)} note={chg > 0 ? 'JMD weaker' : chg < 0 ? 'JMD stronger' : 'Flat'} tone={chg > 0 ? 'warn' : 'ok'} />
+      <Kpi label="Average" value={`J$${avg.toFixed(2)}`} note={`over ${vals.length} entr${vals.length === 1 ? 'y' : 'ies'}`} />
       <Kpi label="Range" value={vals.length ? `${Math.min(...vals).toFixed(2)}–${Math.max(...vals).toFixed(2)}` : '—'} note="lowest to highest" />
     </div>
     <div className="grid rates" style={{ marginTop: 16 }}>
@@ -63,7 +63,7 @@ export default function Rates({ data }) {
     </div>
     <Card title="Entries" style={{ marginTop: 16 }}>
       <div className="tbl-wrap" style={{ maxHeight: 360, overflow: 'auto' }}><table><thead><tr><th>Date</th><th>J$ per US$1</th><th>Day change</th><th>Source</th><th></th></tr></thead>
-        <tbody>{[...rates].reverse().slice(0, 200).map((r, i, arr) => { const prev = arr[i + 1]; const d = prev ? r.usd_jmd - prev.usd_jmd : 0; return <tr key={r.id}><td>{r.day}</td><td className="mono">{r.usd_jmd.toFixed(2)}</td><td className="mono" style={{ color: d > 0 ? '#b45309' : d < 0 ? '#047857' : undefined }}>{prev ? (d >= 0 ? '+' : '') + d.toFixed(2) : ''}</td><td className="note">{r.source}</td><td><button className="btn sm ghost" onClick={() => remove(r.id)}>Delete</button></td></tr>; })}</tbody></table></div>
+        <tbody>{[...rates].reverse().slice(0, 200).map((r, i, arr) => { const prev = arr[i + 1]; const d = prev ? Math.round((r.usd_jmd - prev.usd_jmd) * 100) / 100 : 0; return <tr key={r.id}><td>{r.day}</td><td className="mono">{r.usd_jmd.toFixed(2)}</td><td className="mono" style={{ color: d > 0 ? '#b45309' : d < 0 ? '#047857' : undefined }}>{prev ? signed(d, 2) : ''}</td><td className="note">{r.source}</td><td><button className="btn sm ghost" onClick={() => remove(r.id)}>Delete</button></td></tr>; })}</tbody></table></div>
     </Card>
     <Modal open={paste != null} onClose={() => setPaste(null)} title="Paste a list of rates">
       <form className="stack" onSubmit={importPaste}>

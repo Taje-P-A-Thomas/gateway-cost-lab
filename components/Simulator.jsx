@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PageHead, Card, Kpi, Seg, Chart, Num, Empty, Modal, useAutosave, SaveState } from '@pillar/core/ui';
 import { F, api, toCSV, download } from '@pillar/core/fmt';
@@ -15,6 +15,16 @@ export default function Simulator({ data, startId }) {
   const [err, setErr] = useState('');
 
   const set = (patch) => setScenarios((xs) => xs.map((s) => (s.id === sid ? { ...s, ...patch } : s)));
+  // The sale amount the person last typed, and its currency. Switching currency converts from this
+  // amount, so JMD → USD → JMD brings back exactly what they entered (no rounding drift).
+  const typed = useRef(null);
+  const typeTicket = (v) => { typed.current = { sid, cur: sc.charge, ticket: v }; set({ ticket: v }); };
+  function switchCharge(v) {
+    if (v === sc.charge) return;
+    const base = typed.current?.sid === sid ? typed.current : (typed.current = { sid, cur: sc.charge, ticket: sc.ticket });
+    const ticket = base.cur === v ? base.ticket : v === 'USD' ? Math.round((base.ticket / rate) * 100) / 100 : Math.round(base.ticket * rate);
+    set({ charge: v, ticket });
+  }
   const saveState = useAutosave(sc, async (v) => { if (v) await api(`/api/scenarios/${v.id}`, { method: 'PATCH', body: v }); }, [sid]);
 
   const rate = sc ? rateFor(sc, data.rates) : 157;
@@ -58,9 +68,9 @@ export default function Simulator({ data, startId }) {
         <label className="f">Scenario</label>
         <select value={sid} onChange={(e) => setSid(+e.target.value)}>{scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <label className="f">Name</label><input value={sc.name} maxLength={100} onChange={(e) => set({ name: e.target.value })} />
-        <label className="f">Customer pays in</label><Seg options={[['JMD', 'JMD'], ['USD', 'USD']]} value={sc.charge} onChange={(v) => set({ charge: v, ticket: v === sc.charge ? sc.ticket : v === 'USD' ? Math.round(sc.ticket / rate) : Math.round(sc.ticket * rate) })} />
+        <label className="f">Customer pays in</label><Seg options={[['JMD', 'JMD'], ['USD', 'USD']]} value={sc.charge} onChange={switchCharge} />
         <label className="f">You want the money in</label><Seg options={[['JMD', 'JMD'], ['USD', 'USD']]} value={sc.settle} onChange={(v) => set({ settle: v })} />
-        <Num label="Average sale" suffix={sc.charge} value={sc.ticket} step={sc.charge === 'JMD' ? 100 : 1} min={0} onChange={(v) => set({ ticket: v })} />
+        <Num label="Average sale" suffix={sc.charge} value={sc.ticket} step={sc.charge === 'JMD' ? 100 : 0.01} min={0} onChange={typeTicket} />
         <Num label="Sales per month" value={sc.volume} min={1} onChange={(v) => set({ volume: Math.max(1, Math.round(v)) })} />
         <label className="f">Exchange rate (J$ per US$1)</label>
         <Seg options={[['latest', `Latest logged (${rateFor({ rate_mode: 'latest' }, data.rates).toFixed(2)})`], ['fixed', 'My own']]} value={sc.rate_mode} onChange={(v) => set({ rate_mode: v })} />

@@ -1,5 +1,7 @@
 # Gateway Cost Lab
 
+![CI](https://github.com/Taje-P-A-Thomas/gateway-cost-lab/actions/workflows/ci.yml/badge.svg)
+
 Compare Caribbean and global payment gateways side by side, with processing fees, FX spreads and settlement delays in JMD and USD.
 
 **Live demo:** https://taje-fintech-fx-simulator.vercel.app  
@@ -50,6 +52,12 @@ Model fees and FX for your own sales mix across editable gateway profiles, save 
 ## Outcome
 
 The real cost of every payment, so a business can pick the right gateway and plan its cash. Concept app: every company, person and figure in the demo is fictional.
+
+## Checks
+
+`npm run lint`, `npm run format:check` and `npm test` (unit tests of the calculations) run anywhere.
+`npm run build && npm run test:smoke` starts the app against a Postgres `DATABASE_URL` and opens every page.
+GitHub Actions runs all of these on every push.
 
 ## Run it on your own computer
 

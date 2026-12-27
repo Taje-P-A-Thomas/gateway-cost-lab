@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageHead, Card, Kpi, Seg, Chart, Empty, Modal } from '@pillar/core/ui';
 import { F, api, toCSV, download, signed } from '@pillar/core/fmt';
+import { useDateFormat } from '@pillar/core/date-format';
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** @typedef {import('@/lib/types').Rate} Rate */
 /** @param {{ data: { rates: Rate[] } }} props */
 export default function Rates({ data }) {
+  const df = useDateFormat();
   const router = useRouter();
   const [rates, setRates] = useState(data.rates);
   const [span, setSpan] = useState('90');
@@ -116,7 +118,7 @@ export default function Rates({ data }) {
         <Kpi
           label="Latest"
           value={last ? `J$${last.usd_jmd.toFixed(2)}` : '—'}
-          note={last ? F.d(last.day) : 'No rates yet'}
+          note={last ? F.d(last.day, df) : 'No rates yet'}
         />
         <Kpi
           label={`Change over ${span === 'all' ? 'all ' : 'last '}${shown.length} entr${shown.length === 1 ? 'y' : 'ies'}`}

@@ -6,10 +6,15 @@ import { PageHead, Card, Empty, Modal, Chart } from '@pillar/core/ui';
 import { F, api } from '@pillar/core/fmt';
 import { rank, rateFor } from '@/lib/model';
 
+/** @typedef {import('@/lib/types').Scenario} Scenario */
+/**
+ * @param {{ data: { scenarios: Scenario[], gateways: import('@/lib/types').Gateway[],
+ *   rates: import('@/lib/types').Rate[] } }} props
+ */
 export default function Scenarios({ data }) {
   const router = useRouter();
   const [list, setList] = useState(data.scenarios);
-  const [del, setDel] = useState(null);
+  const [del, setDel] = useState(/** @type {Scenario | null} */ (null));
   const [err, setErr] = useState('');
   const gws = data.gateways.filter((g) => g.active);
   const rows = list.map((s) => {
@@ -25,6 +30,7 @@ export default function Scenarios({ data }) {
       saving: R.best && R.worst ? (R.worst.r.cost - R.best.r.cost) * s.volume : 0,
     };
   });
+  /** @param {Scenario | null} copy */
   async function create(copy) {
     setErr('');
     try {
@@ -34,20 +40,23 @@ export default function Scenarios({ data }) {
       setList((xs) => [...xs, r.scenario]);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function remove() {
+    // Only reachable from the delete dialog, which is open while del is set.
+    const gone = /** @type {Scenario} */ (del);
     try {
-      await api(`/api/scenarios/${del.id}`, { method: 'DELETE', body: {} });
-      setList((xs) => xs.filter((x) => x.id !== del.id));
+      await api(`/api/scenarios/${gone.id}`, { method: 'DELETE', body: {} });
+      setList((xs) => xs.filter((x) => x.id !== gone.id));
       setDel(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   // Monthly fees in JMD for a fair side-by-side chart.
+  /** @param {number} v @param {(typeof rows)[number]} r */
   const toJ = (v, r) => (r.s.settle === 'USD' ? v * r.rate : v);
   return (
     <>

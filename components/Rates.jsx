@@ -5,12 +5,20 @@ import { PageHead, Card, Kpi, Seg, Chart, Empty, Modal } from '@pillar/core/ui';
 import { F, api, toCSV, download, signed } from '@pillar/core/fmt';
 
 const today = () => new Date().toISOString().slice(0, 10);
+/** @typedef {import('@/lib/types').Rate} Rate */
+/** @param {{ data: { rates: Rate[] } }} props */
 export default function Rates({ data }) {
   const router = useRouter();
   const [rates, setRates] = useState(data.rates);
   const [span, setSpan] = useState('90');
-  const [form, setForm] = useState({ day: today(), usd_jmd: rates.at(-1)?.usd_jmd ?? 157 });
-  const [paste, setPaste] = useState(null);
+  const [form, setForm] = useState(
+    /** @type {{ day: string, usd_jmd: number | string }} */ ({
+      day: today(),
+      usd_jmd: rates.at(-1)?.usd_jmd ?? 157,
+    }),
+  );
+  // The import box's text, or null while it is closed.
+  const [paste, setPaste] = useState(/** @type {string | null} */ (null));
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const shown = span === 'all' ? rates : rates.slice(-Number(span));
@@ -25,6 +33,7 @@ export default function Rates({ data }) {
     return w.reduce((a, r) => a + r.usd_jmd, 0) / w.length;
   });
 
+  /** @param {import('react').FormEvent} e */
   async function add(e) {
     e.preventDefault();
     setErr('');
@@ -35,14 +44,17 @@ export default function Rates({ data }) {
       setMsg('Rate saved.');
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {import('react').FormEvent} e */
   async function importPaste(e) {
+    // The import form is only on screen while the box is open.
+    const text = /** @type {string} */ (paste);
     e.preventDefault();
     setErr('');
     setMsg('');
-    const rows = paste
+    const rows = text
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
@@ -59,16 +71,17 @@ export default function Rates({ data }) {
       setMsg(`${r.saved} rates imported.`);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {number} id */
   async function remove(id) {
     try {
       await api(`/api/rates/${id}`, { method: 'DELETE', body: {} });
       setRates((xs) => xs.filter((x) => x.id !== id));
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   return (

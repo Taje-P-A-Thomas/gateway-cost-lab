@@ -8,6 +8,7 @@ export const GET = handler(db, async ({ user }) => ({
 }));
 // Add or replace rates. Body: { day, usd_jmd, source } or { rows: [{ day, usd_jmd }] } for a pasted list.
 export const POST = handler(db, async ({ user, body }) => {
+  /** @type {Record<string, unknown>[]} */
   const rows = Array.isArray(body.rows) ? body.rows : [body];
   if (rows.length > 2000) throw fail(400, 'Send up to 2,000 rates at a time.');
   const clean = rows.map((r) => ({

@@ -16,27 +16,38 @@ import {
 import { F, api, toCSV, download } from '@pillar/core/fmt';
 import { calc, rank, sizesFor, PARTS, COLORS, rateFor } from '@/lib/model';
 
+/** @typedef {import('@/lib/types').Scenario} Scenario */
+/** @typedef {import('@/lib/types').Cur} Cur */
+/** @typedef {import('@/lib/types').Cost} Cost */
+/**
+ * @param {{ data: { scenarios: Scenario[], gateways: import('@/lib/types').Gateway[],
+ *   rates: import('@/lib/types').Rate[] }, startId?: number | null }} props
+ */
 export default function Simulator({ data, startId }) {
   const [scenarios, setScenarios] = useState(data.scenarios);
   const [sid, setSid] = useState(
     startId && data.scenarios.some((s) => s.id === startId) ? startId : data.scenarios[0]?.id,
   );
-  const sc = scenarios.find((s) => s.id === sid);
+  // Undefined only when there are no scenarios; the page then shows its empty state before using it.
+  const sc = /** @type {Scenario} */ (scenarios.find((s) => s.id === sid));
   const gws = data.gateways.filter((g) => g.active);
-  const [naming, setNaming] = useState(null);
+  // The name for a copy being saved, or null while that dialog is closed.
+  const [naming, setNaming] = useState(/** @type {string | null} */ (null));
   const [err, setErr] = useState('');
 
-  const set = (patch) =>
+  const set = (/** @type {Partial<Scenario>} */ patch) =>
     setScenarios((xs) => xs.map((s) => (s.id === sid ? { ...s, ...patch } : s)));
   // The sale amount the person last typed, and its currency. Switching currency converts from this
   // amount, so JMD → USD → JMD brings back exactly what they entered (no rounding drift).
-  const typed = useRef(null);
-  const typeTicket = (v) => {
+  const typed = useRef(/** @type {{ sid: number, cur: Cur, ticket: number } | null} */ (null));
+  const typeTicket = (/** @type {number} */ v) => {
     typed.current = { sid, cur: sc.charge, ticket: v };
     set({ ticket: v });
   };
+  /** @param {Cur} v */
   function switchCharge(v) {
     if (v === sc.charge) return;
+    /** @type {{ sid: number, cur: Cur, ticket: number }} */
     const base =
       typed.current?.sid === sid
         ? typed.current
@@ -59,11 +70,12 @@ export default function Simulator({ data, startId }) {
 
   const rate = sc ? rateFor(sc, data.rates) : 157;
   const model = sc ? { ...sc, rate } : null;
-  const R = useMemo(
-    () => (model ? rank(gws, sc.ticket, model) : null),
-    [JSON.stringify(model), gws.length],
-  ); // eslint-disable-line
+  // Null only without a scenario, and the page returns before using it then.
+  const R = /** @type {ReturnType<typeof rank>} */ (
+    useMemo(() => (model ? rank(gws, sc.ticket, model) : null), [JSON.stringify(model), gws.length]) // eslint-disable-line
+  );
 
+  /** @param {import('react').FormEvent} e */
   async function saveAs(e) {
     e.preventDefault();
     setErr('');
@@ -73,7 +85,7 @@ export default function Simulator({ data, startId }) {
       setSid(r.scenario.id);
       setNaming(null);
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function newBlank() {
@@ -82,7 +94,7 @@ export default function Simulator({ data, startId }) {
       setScenarios((xs) => [...xs, r.scenario]);
       setSid(r.scenario.id);
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
 
@@ -115,7 +127,8 @@ export default function Simulator({ data, startId }) {
     );
 
   const S = sc.settle,
-    m = (v, d = 0) => F.m(v, S, d);
+    m = (/** @type {number} */ v, d = 0) => F.m(v, S, d);
+  const calcModel = /** @type {NonNullable<typeof model>} */ (model);
   const best = R.best,
     worst = R.worst;
   const ok = R.ok;
@@ -126,13 +139,14 @@ export default function Simulator({ data, startId }) {
     name: g.name,
     color: COLORS[i % COLORS.length],
     data: sizes.map((a) => {
-      const r = calc(g, a, model);
+      const r = calc(g, a, calcModel);
       return r.na ? 0 : r.eff * 100;
     }),
-    na: calc(g, sizes[0], model).na,
+    na: calc(g, sizes[0], calcModel).na,
   }));
 
   function exportCSV() {
+    /** @type {(string | number)[][]} */
     const rows = [
       [
         'Gateway',
@@ -159,9 +173,17 @@ export default function Simulator({ data, startId }) {
           : [
               g.name,
               g.kind,
-              ...['gross', 'proc', 'fixed', 'fx', 'bank', 'monthly', 'float', 'cost', 'net'].map(
-                (k) => r[k].toFixed(2),
-              ),
+              .../** @type {(keyof Cost & string)[]} */ ([
+                'gross',
+                'proc',
+                'fixed',
+                'fx',
+                'bank',
+                'monthly',
+                'float',
+                'cost',
+                'net',
+              ]).map((k) => /** @type {number} */ (r[k]).toFixed(2)),
               (r.eff * 100).toFixed(2),
               r.payoutCur,
               (r.net * sc.volume).toFixed(2),
@@ -238,7 +260,7 @@ export default function Simulator({ data, startId }) {
             options={[
               [
                 'latest',
-                `Latest logged (${rateFor({ rate_mode: 'latest' }, data.rates).toFixed(2)})`,
+                `Latest logged (${rateFor(/** @type {Scenario} */ ({ rate_mode: 'latest' }), data.rates).toFixed(2)})`,
               ],
               ['fixed', 'My own'],
             ]}
@@ -397,11 +419,21 @@ export default function Simulator({ data, startId }) {
                           <b>{g.name}</b>
                           <div className="note">{g.kind}</div>
                         </td>
-                        {['proc', 'fixed', 'fx', 'bank', 'monthly', 'float', 'cost'].map((k) => (
-                          <td key={k} className="mono">
-                            {m(r[k], d)}
-                          </td>
-                        ))}
+                        {
+                          /** @type {('proc' | 'fixed' | 'fx' | 'bank' | 'monthly' | 'float' | 'cost')[]} */ ([
+                            'proc',
+                            'fixed',
+                            'fx',
+                            'bank',
+                            'monthly',
+                            'float',
+                            'cost',
+                          ]).map((k) => (
+                            <td key={k} className="mono">
+                              {m(r[k], d)}
+                            </td>
+                          ))
+                        }
                         <td>
                           <span
                             className={

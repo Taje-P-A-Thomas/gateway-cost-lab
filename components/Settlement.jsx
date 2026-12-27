@@ -4,9 +4,15 @@ import { PageHead, Card, Kpi, Chart, Empty } from '@pillar/core/ui';
 import { F, noSept } from '@pillar/core/fmt';
 import { calc, addBizDays, COLORS, rateFor } from '@/lib/model';
 
+/** @param {Date} d */
 const iso = (d) => d.toISOString().slice(0, 10);
+/** @param {Date} d */
 const fmtDay = (d) =>
   noSept(d.toLocaleDateString('en-JM', { weekday: 'short', day: 'numeric', month: 'short' }));
+/**
+ * @param {{ data: { scenarios: import('@/lib/types').Scenario[], gateways: import('@/lib/types').Gateway[],
+ *   rates: import('@/lib/types').Rate[] } }} props
+ */
 export default function Settlement({ data }) {
   const [sid, setSid] = useState(data.scenarios[0]?.id);
   const [start, setStart] = useState(iso(new Date()));
@@ -23,11 +29,16 @@ export default function Settlement({ data }) {
     );
   const model = { ...sc, rate: rateFor(sc, data.rates) };
   const S = sc.settle;
-  const fit = gws.map((g, i) => ({ g, i, r: calc(g, sc.ticket, model) })).filter((x) => !x.r.na);
+  // The gateways that can take this scenario's charge.
+  const fit =
+    /** @type {{ g: import('@/lib/types').Gateway, i: number, r: import('@/lib/types').Cost }[]} */ (
+      gws.map((g, i) => ({ g, i, r: calc(g, sc.ticket, model) })).filter((x) => !x.r.na)
+    );
   // Sales spread evenly over business days; each day's sales land after the gateway's delay.
   const days = 14,
     perDay = sc.volume / 22;
   const s0 = new Date(start + 'T12:00:00');
+  /** @type {Date[]} */
   const window = [];
   for (let d = new Date(s0); window.length < days; d.setDate(d.getDate() + 1))
     window.push(new Date(d));

@@ -6,7 +6,10 @@ import { conv, calc, rank, addBizDays, rateFor, sizesFor } from '../lib/model.js
 register('./helpers/next-resolve.mjs', import.meta.url);
 const { gatewayFields, scenarioFields } = await import('../lib/validate.js');
 
+/** @typedef {import('../lib/types.js').Cost} Cost */
+/** @param {number} a @param {number} b @param {number} [eps] */
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
+/** @type {import('../lib/types.js').GatewayFees} */
 const card = {
   pct: 2.9,
   fixed_usd: 0.3,
@@ -16,6 +19,7 @@ const card = {
   accepts: 'Both',
   settles: 'USD',
 };
+/** @type {import('../lib/types.js').CalcScenario} */
 const usdScenario = {
   charge: 'USD',
   settle: 'USD',
@@ -32,7 +36,7 @@ test('conv converts between JMD and USD', () => {
 });
 
 test('calc: a US$100 card payment settled in US$', () => {
-  const r = calc(card, 100, usdScenario);
+  const r = /** @type {Cost} */ (calc(card, 100, usdScenario));
   close(r.proc, 2.9);
   close(r.fixed, 0.3);
   assert.equal(r.fx, 0); // charged and paid out in the same currency
@@ -44,8 +48,9 @@ test('calc: a US$100 card payment settled in US$', () => {
 });
 
 test('calc: a J$10,000 payment through a gateway that only pays out in US$', () => {
+  /** @type {import('../lib/types.js').CalcScenario} */
   const sc = { ...usdScenario, charge: 'JMD', settle: 'JMD' };
-  const r = calc(card, 10000, sc);
+  const r = /** @type {Cost} */ (calc(card, 10000, sc));
   close(r.proc, 290);
   close(r.fixed, 47.1); // US$0.30 at 157
   close(r.fx, (10000 - 290 - 47.1) * 0.02);
@@ -54,7 +59,9 @@ test('calc: a J$10,000 payment through a gateway that only pays out in US$', () 
 });
 
 test("calc spreads the monthly fee over the month's volume and refuses unsupported currencies", () => {
-  const r = calc({ ...card, monthly_usd: 50 }, 100, { ...usdScenario, volume: 500 });
+  const r = /** @type {Cost} */ (
+    calc({ ...card, monthly_usd: 50 }, 100, { ...usdScenario, volume: 500 })
+  );
   close(r.monthly, 0.1);
   assert.deepEqual(calc({ ...card, accepts: 'JMD' }, 100, usdScenario), {
     na: 'Does not accept USD',
@@ -63,6 +70,7 @@ test("calc spreads the monthly fee over the month's volume and refuses unsupport
 
 test('rank orders gateways from cheapest to dearest', () => {
   const cheap = { ...card, pct: 1.5 };
+  /** @type {import('../lib/types.js').GatewayFees} */
   const nope = { ...card, accepts: 'JMD' };
   const r = rank([card, nope, cheap], 100, usdScenario);
   assert.equal(r.best.i, 2);

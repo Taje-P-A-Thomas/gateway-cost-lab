@@ -4,6 +4,11 @@ import { useRouter } from 'next/navigation';
 import { PageHead, Card, Empty, Modal, Num } from '@pillar/core/ui';
 import { F, api } from '@pillar/core/fmt';
 
+/** @typedef {import('@/lib/types').Gateway} Gateway */
+/** @typedef {import('@/lib/types').Cur3} Cur3 */
+/** A gateway being added (no id yet) or edited. */
+/** @typedef {Omit<Gateway, 'id' | 'position'> & { id?: number }} GatewayDraft */
+/** @type {GatewayDraft} */
 const blank = {
   name: '',
   kind: '',
@@ -22,30 +27,35 @@ const CUR = [
   ['USD', 'USD only'],
 ];
 
+/** @param {{ data: { gateways: Gateway[] } }} props */
 export default function Gateways({ data }) {
   const router = useRouter();
   const [list, setList] = useState(data.gateways);
-  const [edit, setEdit] = useState(null);
-  const [del, setDel] = useState(null);
+  const [edit, setEdit] = useState(/** @type {GatewayDraft | null} */ (null));
+  const [del, setDel] = useState(/** @type {Gateway | null} */ (null));
   const [err, setErr] = useState('');
-  const put = (g) =>
+  const put = (/** @type {Gateway} */ g) =>
     setList((xs) =>
       xs.some((x) => x.id === g.id) ? xs.map((x) => (x.id === g.id ? g : x)) : [...xs, g],
     );
+  /** @param {import('react').FormEvent} e */
   async function save(e) {
+    // The form is only on screen while a gateway is being edited.
+    const draft = /** @type {GatewayDraft} */ (edit);
     e.preventDefault();
     setErr('');
     try {
-      const r = edit.id
-        ? await api(`/api/gateways/${edit.id}`, { method: 'PATCH', body: edit })
-        : await api('/api/gateways', { body: edit });
+      const r = draft.id
+        ? await api(`/api/gateways/${draft.id}`, { method: 'PATCH', body: draft })
+        : await api('/api/gateways', { body: draft });
       put(r.gateway);
       setEdit(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {Gateway} g */
   async function toggle(g) {
     try {
       const r = await api(`/api/gateways/${g.id}`, {
@@ -55,20 +65,24 @@ export default function Gateways({ data }) {
       put(r.gateway);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function remove() {
+    // Only reachable from the delete dialog, which is open while del is set.
+    const gone = /** @type {Gateway} */ (del);
     try {
-      await api(`/api/gateways/${del.id}`, { method: 'DELETE', body: {} });
-      setList((xs) => xs.filter((x) => x.id !== del.id));
+      await api(`/api/gateways/${gone.id}`, { method: 'DELETE', body: {} });
+      setList((xs) => xs.filter((x) => x.id !== gone.id));
       setDel(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
-  const f = (k) => (v) => setEdit({ ...edit, [k]: v });
+  // Only used by the dialog's fields, which show while a gateway is being edited.
+  const f = (/** @type {keyof GatewayDraft} */ k) => (/** @type {GatewayDraft[typeof k]} */ v) =>
+    setEdit({ .../** @type {GatewayDraft} */ (edit), [k]: v });
   return (
     <>
       <PageHead

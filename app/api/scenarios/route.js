@@ -12,6 +12,7 @@ export const POST = handler(db, async ({ user, body }) => {
     user.id,
   ]);
   if (n.n >= 50) throw fail(400, 'You can keep up to 50 scenarios.');
+  /** @type {Partial<import('@/lib/validate').ScenarioFields>} */
   let base = {};
   if (body.copy_from != null) {
     base = await db.one('SELECT * FROM fx_scenarios WHERE id = $1 AND user_id = $2', [

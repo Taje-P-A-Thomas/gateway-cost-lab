@@ -38,7 +38,7 @@ Model fees and FX for your own sales mix across editable gateway profiles, save 
 |---|---|
 | **Languages** | JavaScript (JSX), SQL, CSS |
 | **Tools** | Next.js 15 (App Router), React 19, Server Actions, Route Handlers, Neon Postgres (pg), shared @pillar/core package (sign-in, database, SVG charts), Vercel, fee and FX cost model, SVG charts |
-| **Architecture** | Browser → Next.js 15 App Router on Vercel (React Server Components and Server Actions) → fee, FX spread and settlement cost model → shared core: cookie sessions with scrypt-hashed passwords → Neon Postgres (own table prefix) |
+| **Architecture** | Browser → Next.js 15 App Router on Vercel (React Server Components and Server Actions) → fee, FX spread and settlement cost model → shared core: hashed cookie session tokens, scrypt-hashed passwords, activity log and owner view → Neon Postgres (own table prefix) |
 
 ## Accessibility and quality
 
@@ -48,6 +48,43 @@ Model fees and FX for your own sales mix across editable gateway profiles, save 
 - Loading, error and "page not found" screens, so nothing ever shows a blank page.
 - A share image and preview text for links posted in chats and social apps.
 - Security headers (HSTS, no-sniff, frame and referrer rules) on every response.
+
+## Accounts, owner view and your data
+
+- **Accounts.** Email and password sign-up (scrypt with a salt per password), or one tap on the shared demo account. The session cookie holds a random 32-byte token and the database keeps only its SHA-256 hash; sessions last 30 days. Wrong passwords are limited per email (5) and per address (20) in 15 minutes, counted in Postgres.
+- **Your records only.** Every API route needs a signed-in account and looks records up together with the account's id, so nobody can read or change someone else's rows (a test checks every route for this).
+- **Your account** (`/account`): change your name, download everything you saved (one JSON file, or a CSV per table), see your recent activity, sign out other devices, or delete the account and all its data.
+- **Owner view** (`/admin`): accounts with their role, records and last visit, recent activity across the app, rows per table and data-health checks (database response time, demo freshness, old sessions, sign-in lockouts). Owners can change roles. The demo account sees a read-only version with every other person's name and email hidden.
+- **Activity log.** Every sign-in, sign-out and change through the API is written to `fx_activity` (what and when, never passwords, tokens or form contents). The newest 500 entries per account are kept, for 90 days.
+- **When the database is away,** the sign-in page and every save say so plainly instead of failing silently, and requests time out after 25 seconds with a clear message.
+
+### Colour
+
+One primary button colour (the brand, solid, with white text at 4.5:1 contrast or better), green only for done or confirmed, amber for pending or needs a look, red only for errors and delete buttons, and calm white or grey for everything else. A test checks every brand colour against these rules. Brand colour moved from emerald `#047857` to deep teal `#0b6b62` (and `#065f46` → `#09564e`), so the main buttons stand apart from the green used for "done" and "confirmed".
+
+### Data model
+
+Shared tables: `fx_users` (email, name, password hash, `role` = member or owner, last seen), `fx_sessions` (token hash, expiry), `fx_login_attempts` and `fx_activity`. This app's own tables, each tied to an account:
+
+| Table | Holds |
+|---|---|
+| `fx_gateways` | Gateways |
+| `fx_scenarios` | Scenarios |
+| `fx_rates` | Exchange rates |
+
+### API
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/api/compare` | signed in, own records only |
+| GET, POST | `/api/gateways` | signed in, own records only |
+| PATCH, DELETE | `/api/gateways/:id` | signed in, own records only |
+| GET | `/api/health` | public |
+| GET, POST | `/api/rates` | signed in, own records only |
+| DELETE | `/api/rates/:id` | signed in, own records only |
+| GET, POST | `/api/scenarios` | signed in, own records only |
+| PATCH, DELETE | `/api/scenarios/:id` | signed in, own records only |
+| GET | `/api/account/export?format=json` or `?format=csv&table=<name>` | signed in, own records only |
 
 ## Outcome
 
@@ -77,7 +114,7 @@ Open http://localhost:3103 and press **Explore the demo account**. The app creat
 2. In Vercel, import this repository as a new project. Leave **Root Directory** empty; Next.js is detected automatically.
 3. Add one environment variable, `DATABASE_URL`, with the Neon string, and deploy.
 
-Sign-in uses the database, so no other key is needed. The app's tables have their own prefix, so it can share a database with my other apps.
+Sign-in uses the database, so no other key is needed. Optionally, set `ADMIN_EMAILS` (comma-separated account emails) to choose who gets the owner view. Optionally, set `ADMIN_EMAILS` (comma-separated account emails) to choose who gets the owner view. The app's tables have their own prefix, so it can share a database with my other apps.
 
 ## Code layout
 

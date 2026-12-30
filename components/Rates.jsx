@@ -162,7 +162,7 @@ export default function Rates({ data }) {
               yMax={Math.ceil(Math.max(...vals) + 1)}
               yFmt={(v) => v.toFixed(0)}
               series={[
-                { name: 'J$ per US$1', color: '#047857', data: vals, area: true },
+                { name: 'J$ per US$1', color: '#0b6b62', data: vals, area: true },
                 { name: '20-entry average', color: '#94a3b8', data: ma, dash: true, w: 2 },
               ]}
             />
@@ -224,7 +224,7 @@ export default function Rates({ data }) {
                       <td className="mono">{r.usd_jmd.toFixed(2)}</td>
                       <td
                         className="mono"
-                        style={{ color: d > 0 ? '#b45309' : d < 0 ? '#047857' : undefined }}
+                        style={{ color: d > 0 ? '#b45309' : d < 0 ? '#15803d' : undefined }}
                       >
                         {prev ? signed(d, 2) : ''}
                       </td>

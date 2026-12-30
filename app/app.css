@@ -16,13 +16,8 @@
   resize: vertical;
 }
 tr.best td {
-  background: var(--soft, #e7f6ef);
-}
-.btn.danger {
-  background: #b91c1c;
-  border-color: #b91c1c;
-  color: #fff;
+  background: var(--soft, #e6f4f1);
 }
 .note.ok {
-  color: #047857;
+  color: #0b6b62;
 }

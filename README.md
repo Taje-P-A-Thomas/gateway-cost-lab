@@ -8,7 +8,16 @@ Compare Caribbean and global payment gateways side by side, with processing fees
 **Portfolio pillar:** Data & Governance  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
 
-![Screenshot](docs/screenshot.jpg)
+## Screenshots
+
+![Compare gateways: what each sale really costs after fees, FX spread and waiting for cash](docs/screenshots/compare.jpg)
+_Compare gateways: what each sale really costs after fees, FX spread and waiting for cash._
+
+![Settlement calendar: when the money from each gateway lands](docs/screenshots/settlement.jpg)
+_Settlement calendar: when the money from each gateway lands._
+
+![Your account: details, data download as JSON or CSV, and recent activity](docs/screenshots/account.jpg)
+_Your account: details, data download as JSON or CSV, and recent activity._
 
 ## The problem
 

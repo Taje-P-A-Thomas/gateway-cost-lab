@@ -4,6 +4,8 @@
 
 Compare Caribbean and global payment gateways side by side, with processing fees, FX spreads and settlement delays in JMD and USD.
 
+Designed and Developed by Tajé Pierre André Thomas.
+
 **Live demo:** https://taje-fintech-fx-simulator.vercel.app  
 **Portfolio pillar:** Data & Governance  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
